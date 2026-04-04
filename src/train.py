@@ -1,297 +1,146 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# In[1]:
-
-
-get_ipython().system('pip install nltk')
-
-
-# In[3]:
-
 
 import torch
+import pickle
 import torch.nn as nn
 import torch.optim as optim
-import numpy as np
 import nltk
+nltk.download('punkt')
+nltk.download('punkt_tab')
 from collections import Counter
 from torch.utils.data import Dataset, DataLoader
 from nltk.tokenize import word_tokenize
-import nltk
 
+from model import LSTMModel
 
-# In[4]:
-
-
-document = """About the Program
-What is the course fee for  Data Science Mentorship Program (DSMP 2023)
-The course follows a monthly subscription model where you have to make monthly payments of Rs 799/month.
-What is the total duration of the course?
-The total duration of the course is 7 months. So the total course fee becomes 799*7 = Rs 5600(approx.)
-What is the syllabus of the mentorship program?
-We will be covering the following modules:
-Python Fundamentals
-Python libraries for Data Science
-Data Analysis
-SQL for Data Science
-Maths for Machine Learning
-ML Algorithms
-Practical ML
-MLOPs
-Case studies
-You can check the detailed syllabus here - https://learnwith.campusx.in/courses/CampusX-Data-Science-Mentorship-Program-637339afe4b0615a1bbed390
-Will Deep Learning and NLP be a part of this program?
-No, NLP and Deep Learning both are not a part of this program’s curriculum.
-What if I miss a live session? Will I get a recording of the session?
-Yes all our sessions are recorded, so even if you miss a session you can go back and watch the recording.
-Where can I find the class schedule?
-Checkout this google sheet to see month by month time table of the course - https://docs.google.com/spreadsheets/d/16OoTax_A6ORAeCg4emgexhqqPv3noQPYKU7RJ6ArOzk/edit?usp=sharing.
-What is the time duration of all the live sessions?
-Roughly, all the sessions last 2 hours.
-What is the language spoken by the instructor during the sessions?
-Hinglish
-How will I be informed about the upcoming class?
-You will get a mail from our side before every paid session once you become a paid user.
-Can I do this course if I am from a non-tech background?
-Yes, absolutely.
-I am late, can I join the program in the middle?
-Absolutely, you can join the program anytime.
-If I join/pay in the middle, will I be able to see all the past lectures?
-Yes, once you make the payment you will be able to see all the past content in your dashboard.
-Where do I have to submit the task?
-You don’t have to submit the task. We will provide you with the solutions, you have to self evaluate the task yourself.
-Will we do case studies in the program?
-Yes.
-Where can we contact you?
-You can mail us at nitish.campusx@gmail.com
-Payment/Registration related questions
-Where do we have to make our payments? Your YouTube channel or website?
-You have to make all your monthly payments on our website. Here is the link for our website - https://learnwith.campusx.in/
-Can we pay the entire amount of Rs 5600 all at once?
-Unfortunately no, the program follows a monthly subscription model.
-What is the validity of monthly subscription? Suppose if I pay on 15th Jan, then do I have to pay again on 1st Feb or 15th Feb
-15th Feb. The validity period is 30 days from the day you make the payment. So essentially you can join anytime you don’t have to wait for a month to end.
-What if I don’t like the course after making the payment. What is the refund policy?
-You get a 7 days refund period from the day you have made the payment.
-I am living outside India and I am not able to make the payment on the website, what should I do?
-You have to contact us by sending a mail at nitish.campusx@gmail.com
-Post registration queries
-Till when can I view the paid videos on the website?
-This one is tricky, so read carefully. You can watch the videos till your subscription is valid. Suppose you have purchased subscription on 21st Jan, you will be able to watch all the past paid sessions in the period of 21st Jan to 20th Feb. But after 21st Feb you will have to purchase the subscription again.
-But once the course is over and you have paid us Rs 5600(or 7 installments of Rs 799) you will be able to watch the paid sessions till Aug 2024.
-Why lifetime validity is not provided?
-Because of the low course fee.
-Where can I reach out in case of a doubt after the session?
-You will have to fill a google form provided in your dashboard and our team will contact you for a 1 on 1 doubt clearance session
-If I join the program late, can I still ask past week doubts?
-Yes, just select past week doubt in the doubt clearance google form.
-I am living outside India and I am not able to make the payment on the website, what should I do?
-You have to contact us by sending a mail at nitish.campusx@gmai.com
-Certificate and Placement Assistance related queries
-What is the criteria to get the certificate?
-There are 2 criterias:
-You have to pay the entire fee of Rs 5600
-You have to attempt all the course assessments.
-I am joining late. How can I pay payment of the earlier months?
-You will get a link to pay fee of earlier months in your dashboard once you pay for the current month.
-I have read that Placement assistance is a part of this program. What comes under Placement assistance?
-This is to clarify that Placement assistance does not mean Placement guarantee. So we dont guarantee you any jobs or for that matter even interview calls. So if you are planning to join this course just for placements, I am afraid you will be disappointed. Here is what comes under placement assistance
-Portfolio Building sessions
-Soft skill sessions
-Sessions with industry mentors
-Discussion on Job hunting strategies
+#dataset
+document= """Upon arriving at Hogwarts, she, alongside Harry and Ron, was led to the Great Hall, where she and all the other newcomer students would be sorted into the four Houses of Hogwarts: Gryffindor, Slytherin, Ravenclaw, and Hufflepuff. Hermione was sorted by the Sorting Hat into the Gryffindor House, along with both Harry and Ron, and she was excited to welcomed by everyone who was a member of the House. The Sorting Hat believed that Hermione would've been a great addition to Ravenclaw House instead.
+When she attended her first class, everyone was surprised at how much Hermione knew of mostly everything, always raising her hand to answer every question asked. Even the professors were amazed by how knowledgeable the young Muggle-born witch was with the wizarding world. On her first day, though, Ron was corrected by her, after he said a spell incantation wrong, and after class, Ron insulted her by mimicking her and saying that there was no wonder in her not having friends, upsetting her. She ran away to a bathroom and cried in a stall, but a Troll had followed her into the bathroom and she was attacked by it, though was saved by Harry and Ron, becoming friends immediately after that.
+Hermione was helpful towards her fellow classmates who struggled with their magic, including Neville Longbottom, who had high self-doubt in his abilities to achieve in school, though she eagerly helped him to overcome the doubt he had for himself. An academically brilliant, responsible, and hardworking student, Hermione became best friends with fellow Gryffindors  harry and ron.in her first year of school. When they first met on the Hogwarts Express, Harry and Ron thought of her as obnoxious and bossy, a belief that she only furthered as the school year went on, besting them in every class. However, when Ron and Harry saved her from a troll, she took the blame for them and became their friend.
+In her second year, Hermione was one of the victims of the basilisk that was unleashed upon Hogwarts with the opening of the Chamber of Secrets, but recovered from being petrified. She is also being called Mudblood by Draco Malfoy causing Hermione to hate Draco. The next year, Hermione was given permission to use a Time-Turner to facilitate her attending more classes than other students, and which she and Harry later used to save Sirius Black from receiving the Dementor's Kiss, and Buckbeak the Hippogriff from execution. Hermione became an advocate for the better treatment of house-elves, forming the association S.P.E.W., in her fourth year.
+She was the driving force behind the creation of Dumbledore's Army, and fought in the Battle of the Department of Mysteries and in the Battle of the Astronomy Tower and the Battle of the Seven Potters. Hermione, as well as Ron, decided to forgo their last year of school in order to accompany Harry on his quest to find and destroy Lord Voldemort's Horcruxes, and later fought in the Battle of Hogwarts and survived the war.
 """
+#Tokenization
+tokens = word_tokenize(document.lower())
 
-
-# In[5]:
-
-
-# tokenization ->downloading package
-nltk.download('punkt')
-nltk.download('punkt_tab')
-
-
-# In[7]:
-
-
-#creating tokes
-tokens=word_tokenize(document.lower())
-
-
-# In[8]:
-
-
-tokens
-
-
-# In[11]:
-
-
-#creating vocabulary
-vocab={"<unk>":0}
+#creating vocab
+vocab = {"<unk>": 0}
 for token in Counter(tokens).keys():
-  if token not in vocab:
-    vocab[token]=len(vocab)
+    if token not in vocab:
+        vocab[token] = len(vocab)
 
+#making sentences 
+input_sentences = document.split("\n")
 
-
-# In[12]:
-
-
-vocab
-
-
-# In[13]:
-
-
-len(vocab)
-
-
-# In[14]:
-
-
-#split docu by sentences
-input_sentences=document.split("\n")
-
-
-# In[15]:
-
-
-input_sentences
-
-
-# In[50]:
-
-
-#converting text to indexes(numbers)
+#text to indices
 def text_to_indices(sentence, vocab):
+    result = []
+    for token in sentence:
+        if token in vocab:
+            result.append(vocab[token])
+        else:
+            result.append(vocab["<unk>"])
+    return result
 
-  numerical_sentence = []
-
-  for token in sentence:
-    if token in vocab:
-      numerical_sentence.append(vocab[token])
-    else:
-      numerical_sentence.append(vocab['<unk>'])
-
-  return numerical_sentence
-
-
-# In[52]:
-
-
-#splitiing senteces as input and output
-input_numerical_sentences=[]
+input_numerical_sentences = []
 for sentence in input_sentences:
-  #append indices of words in sentences
-  input_numerical_sentences.append(text_to_indices(word_tokenize(sentence.lower()),vocab))
-
-
-
-
-# In[53]:
-
-
-len(input_numerical_sentences)
-
-
-# In[54]:
-
-
-#create sentences for training
-
-
+    input_numerical_sentences.append(
+        text_to_indices(word_tokenize(sentence.lower()), vocab)
+    )
+#creating training sequences
 training_sequence = []
 for sentence in input_numerical_sentences:
+    for i in range(1, len(sentence)):
+        training_sequence.append(sentence[:i+1])
+#padding to make sentences suitable for batch
+max_len = max(len(seq) for seq in training_sequence)
 
-  for i in range(1, len(sentence)):
-    training_sequence.append(sentence[:i+1])
-    #1
-    #1 2
-    #1 2 3
+padded_training_sequence = []
+for seq in training_sequence:
+    padded_training_sequence.append([0] * (max_len - len(seq)) + seq)
 
+padded_training_sequence = torch.tensor(padded_training_sequence)
 
-# In[55]:
+#splitting x and y
+X = padded_training_sequence[:, :-1]
+y = padded_training_sequence[:, -1]
 
+#builing dataset class
+class CustomDataset(Dataset):
+    def __init__(self, X, y):
+        self.X = X
+        self.y = y
 
-len(training_sequence)
+    def __len__(self):
+        return self.X.shape[0]
 
+    def __getitem__(self, idx):
+        return self.X[idx], self.y[idx]
 
-# In[58]:
+dataset = CustomDataset(X, y)
+dataloader = DataLoader(dataset, batch_size=32, shuffle=True)
 
+#model 
+vocab_size = len(vocab)
 
-#testing training sequence patter
-training_sequence[:5
-                  ]
+model = LSTMModel(vocab_size)
 
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+model.to(device)
 
-# In[62]:
+#training 
+epochs = 50
+learning_rate = 0.001
 
+criterion = nn.CrossEntropyLoss()
+optimizer = optim.Adam(model.parameters(), lr=learning_rate)
 
-#lenth of longest sentence
-len_list = []
+def calculate_accuracy(model, dataloader, device):
+    model.eval()
+    correct = 0
+    total = 0
 
-for sequence in training_sequence:
-  len_list.append(len(sequence))
+    with torch.no_grad():
+        for batch_x, batch_y in dataloader:
+            batch_x, batch_y = batch_x.to(device), batch_y.to(device)
 
-max(len_list)
+            outputs = model(batch_x)
+            _, predicted = torch.max(outputs, dim=1)
 
+            correct += (predicted == batch_y).sum().item()
+            total += batch_y.size(0)
 
-# In[ ]:
-
-
-'''lentgh of largest sentence is 62
-->to make batches,have to make sentences of equal lentgh->PADDING
-'''
-
-
-# In[66]:
-
-
-padded_training_sequence=[]
-for sequence in training_sequence:
-  padded_training_sequence.append([0]*(max(len_list)-len(sequence)) +sequence)
-
-  # 0 0 0 0 0 2 3
-
-
-# In[67]:
-
-
-#making tensor
-padded_training_sequence=torch.tensor(padded_training_sequence)
-
-
-# In[68]:
-
-
-padded_training_sequence
-
-
-# data loading is done till here
-# 
-
-# splitting data for training
-# 
-
-# In[69]:
+    accuracy = correct / total * 100
+    return accuracy
 
 
-X=padded_training_sequence[:,:-1]
-y=padded_training_sequence[:,-1]
 
+#training loops
+for epoch in range(epochs):
+    total_loss = 0
 
-# In[70]:
+    for batch_x, batch_y in dataloader:
+        batch_x, batch_y = batch_x.to(device), batch_y.to(device)
 
+        optimizer.zero_grad()
 
-X
+        output = model(batch_x)
+        loss = criterion(output, batch_y)
 
+        loss.backward()
+        optimizer.step()
 
-# In[71]:
+        total_loss += loss.item()
 
+    print(f"Epoch {epoch+1}, Loss: {total_loss:.4f}")
 
-y
+#accuracy
+accuracy = calculate_accuracy(model, dataloader, device)
+print(f"Model Accuracy: {accuracy:.2f}%")
 
+#saving model
 
-# making dataset class for dataloading
+torch.save(model.state_dict(), "models/lstm.pth")
+
+# save vocab
+with open("models/vocab.pkl", "wb") as f:
+    pickle.dump(vocab, f)
